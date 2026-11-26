@@ -1,0 +1,151 @@
+package com.clipcut.app
+
+import android.app.*
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+import android.util.Log
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Runs clip jobs one after another in the background, with a progress notification. */
+class DownloadService : Service() {
+
+    companion object {
+        private const val TAG = "ClipCut"
+        private const val CH_PROGRESS = "clip_progress"
+        private const val CH_DONE = "clip_done"
+        private const val FG_ID = 1
+        private val doneIds = AtomicInteger(100)
+
+        /** end < 0 → whole video. height: 0 = best, else max height (see [Quality]). */
+        fun enqueue(ctx: Context, url: String, start: Int, end: Int, height: Int) {
+            val i = Intent(ctx, DownloadService::class.java)
+                .putExtra("url", url).putExtra("start", start).putExtra("end", end).putExtra("height", height)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        }
+
+        /** Notification.Builder(ctx, channel) only exists on Android 8+. */
+        fun builder(ctx: Context, channel: String): Notification.Builder =
+            if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, channel)
+            else @Suppress("DEPRECATION") Notification.Builder(ctx)
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val queueLock = Mutex()
+    private val pending = AtomicInteger(0)
+    private val nm by lazy { getSystemService(NotificationManager::class.java) }
+
+    /** True only while a job is running; late progress callbacks must not re-post the notification. */
+    @Volatile private var jobActive = false
+    @Volatile private var stage = "Starting…"
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        createChannels()
+        goForeground(progressNotif("Queued…"))
+        val url = intent?.getStringExtra("url")
+        if (url == null) { finishIfIdle(); return START_NOT_STICKY }
+        val start = intent.getIntExtra("start", 0)
+        val end = intent.getIntExtra("end", 0)
+        val height = intent.getIntExtra("height", 1080)
+        val full = end < 0
+        val label = (if (full) "Full video" else "${Engine.fmt(start)} → ${Engine.fmt(end)}") + " · ${Quality.label(height)}"
+        pending.incrementAndGet()
+
+        scope.launch {
+            queueLock.withLock {
+                stage = "Preparing…"
+                jobActive = true
+                val t0 = SystemClock.elapsedRealtime()
+                // Show stage + elapsed seconds: section downloads go through ffmpeg, which reports no percentage.
+                val ticker = launch {
+                    while (isActive && jobActive) {
+                        val s = (SystemClock.elapsedRealtime() - t0) / 1000
+                        nm.notify(FG_ID, progressNotif("$stage  $label  ·  ${s}s"))
+                        delay(1000)
+                    }
+                }
+                try {
+                    Engine.ready.first { it } // wait for yt-dlp to be unpacked on first launch
+                    stage = "Finding video…"
+                    val saved = Engine.downloadSection(this@DownloadService, url, start, end, height) { p, line ->
+                        Log.d(TAG, line)
+                        stageFrom(line, full)?.let { stage = it }
+                        // Whole-file downloads report a real percentage (cuts go through ffmpeg: none)
+                        if (full && line.startsWith("[download]") && p > 0f) stage = "Downloading ${(p * 100).toInt()}%"
+                    }
+                    Log.i(TAG, "saved ${saved.name} in ${(SystemClock.elapsedRealtime() - t0) / 1000}s")
+                    notifyDone(if (full) "Video saved ✓" else "Clip saved ✓", "${saved.name} · Movies/ClipCut", saved.uri)
+                } catch (e: Exception) {
+                    Log.e(TAG, "clip failed", e)
+                    notifyDone("${if (full) "Download" else "Clip"} failed ($label)", e.message?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: "Unknown error", null)
+                } finally {
+                    jobActive = false
+                    ticker.cancelAndJoin()
+                }
+            }
+            pending.decrementAndGet()
+            finishIfIdle()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun stageFrom(line: String, full: Boolean): String? = when {
+        line.startsWith("[youtube]") || line.startsWith("[facebook]") || line.startsWith("[info]") -> "Finding video…"
+        line.startsWith("[download]") -> if (full) "Downloading…" else "Cutting clip…"
+        line.startsWith("[Merger]") || line.startsWith("[FixupM") -> "Finishing…"
+        else -> null
+    }
+
+    private fun finishIfIdle() {
+        if (pending.get() > 0) return
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        nm.cancel(FG_ID)
+        stopSelf()
+    }
+
+    override fun onDestroy() { jobActive = false; scope.cancel(); nm.cancel(FG_ID); super.onDestroy() }
+
+    private fun goForeground(n: Notification) {
+        if (Build.VERSION.SDK_INT >= 29) startForeground(FG_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        else startForeground(FG_ID, n)
+    }
+
+    private fun progressNotif(text: String): Notification =
+        builder(this, CH_PROGRESS)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("ClipCut")
+            .setContentText(text)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setProgress(0, 0, true)
+            .build()
+
+    private fun notifyDone(title: String, text: String, uri: android.net.Uri?) {
+        val b = builder(this, CH_DONE)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+        if (uri != null) {
+            val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            b.setContentIntent(PendingIntent.getActivity(this, uri.hashCode(), view, PendingIntent.FLAG_IMMUTABLE))
+        }
+        nm.notify(doneIds.incrementAndGet(), b.build())
+    }
+
+    private fun createChannels() {
+        if (Build.VERSION.SDK_INT < 26) return
+        nm.createNotificationChannel(NotificationChannel(CH_PROGRESS, "Clip progress", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_DONE, "Finished clips", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+}

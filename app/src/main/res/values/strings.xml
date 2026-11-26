@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_description">Lets the ClipCut bubble find the link of the YouTube or Facebook video you are watching. When you tap the bubble, ClipCut presses that app\'s Share → Copy link for you. It does nothing until you tap the bubble and reads nothing else.</string>
+</resources>

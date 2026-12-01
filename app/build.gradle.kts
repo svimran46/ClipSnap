@@ -21,17 +21,16 @@ android {
         applicationId = "com.clipsnap.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
-        // yt-dlp/python/ffmpeg binaries are large; ship per-ABI APKs
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        versionCode = 2
+        versionName = "0.2.0"
     }
+    // yt-dlp/python/ffmpeg binaries are large: one APK per ABI
     splits {
         abi {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = true
+            isUniversalApk = false // 160 MB; nobody needs it, the per-ABI APKs cover every phone
         }
     }
     signingConfigs {
@@ -46,7 +45,10 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: strips unused Kotlin/Compose code. Keep rules for the yt-dlp bridge are in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Real key when keystore.properties exists; otherwise the debug key (local testing only,
             // never publish those APKs: users could not update to a properly signed one).
             signingConfig = if (keystoreProps.isNotEmpty()) signingConfigs.getByName("release")
@@ -59,7 +61,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 dependencies {

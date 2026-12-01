@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ClipSnap brand -->
-    <color name="brand_deep">#2B1A5E</color>
-    <color name="brand_light">#D0BCFF</color>
-    <color name="brand_on_light">#381E72</color>
-    <color name="ic_launcher_background">#2B1A5E</color>
+    <!-- ClipSnap brand: near-black with one green accent -->
+    <color name="brand_deep">#121212</color>
+    <color name="brand_light">#1ED760</color>
+    <color name="brand_on_light">#000000</color>
+    <color name="brand_bg">#121212</color>
+    <color name="ic_launcher_background">#121212</color>
 </resources>

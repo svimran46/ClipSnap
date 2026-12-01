@@ -22,6 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 
 /**
  * Turning on "ClipSnap link detection".
@@ -49,13 +54,14 @@ fun A11ySetupDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Turn on link detection") },
+        containerColor = Palette.Highlight,
+        title = { Text("Turn on link detection", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "When you tap the bubble, ClipSnap presses the video app's own Share → Copy link for you. " +
                         "It only acts when you tap the bubble, only in YouTube and Facebook, and reads nothing else.",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Subdued
                 )
                 var n = 1
                 if (A11ySetup.needsRestrictedStep) {
@@ -63,34 +69,34 @@ fun A11ySetupDialog(onDismiss: () -> Unit) {
                         "Android hides this switch for apps installed from a file. On ClipSnap's App info page, " +
                             "tap ⋮ (top right) → Allow restricted settings, then confirm. " +
                             "No ⋮ menu? Skip this step: your phone doesn't need it.")
-                    OutlinedButton(onClick = { A11ySetup.openAppInfo(ctx) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Open App info")
-                    }
+                    SecondaryPill("Open App info", { A11ySetup.openAppInfo(ctx) }, Modifier.fillMaxWidth())
                 }
                 Step(n, "Switch on ClipSnap link detection",
                     "In Accessibility, open Downloaded apps (or Installed services) → ClipSnap link detection → On.")
-                OutlinedButton(onClick = { A11ySetup.openAccessibility(ctx) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Open Accessibility settings")
-                }
+                SecondaryPill("Open Accessibility settings", { A11ySetup.openAccessibility(ctx) }, Modifier.fillMaxWidth())
                 Text(
                     "Android switches it off again whenever ClipSnap is updated. Just repeat the last step.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Palette.Muted
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+        confirmButton = { PrimaryPill("Done", onDismiss) }
     )
 }
 
 @Composable
 private fun Step(n: Int, title: String, body: String) {
     Row {
-        Text("$n.", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        // numbered green dot, like a track number
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(24.dp).clip(CircleShape).background(Palette.orb),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) { Text("$n", fontWeight = FontWeight.Bold, color = Color.Black, style = MaterialTheme.typography.labelMedium) }
+        androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
         Column {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Text(body, style = MaterialTheme.typography.bodySmall)
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = Palette.Subdued)
         }
     }
 }

@@ -14,17 +14,18 @@ class ClipApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         scope.launch {
             try {
                 YoutubeDL.getInstance().init(this@ClipApp)
                 FFmpeg.getInstance().init(this@ClipApp)
-                Engine.ready.value = true
-                // YouTube changes often; keep yt-dlp fresh on every launch
-                YoutubeDL.getInstance().updateYoutubeDL(this@ClipApp, YoutubeDL.UpdateChannel._STABLE)
             } catch (e: Exception) {
-                Log.e("ClipSnap", "engine init/update failed", e)
-                Engine.ready.value = true // init may have succeeded even if update failed
+                Log.e("ClipSnap", "engine init failed", e)
             }
+            Engine.ready.value = true
+            // YouTube changes often; refresh yt-dlp, at most once a day
+            EngineUpdate.maybeUpdate(this@ClipApp)
         }
+        scope.launch { AppUpdate.check(this@ClipApp) }
     }
 }

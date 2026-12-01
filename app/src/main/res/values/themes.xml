@@ -1,10 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Main app: black from the first frame (no white flash), edge-to-edge bars, fade between screens -->
+    <style name="Theme.ClipSnap" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brand_bg</item>
+        <item name="android:colorBackground">@color/brand_bg</item>
+        <item name="android:colorAccent">@color/brand_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/brand_bg</item>
+        <item name="android:windowAnimationStyle">@style/ClipSnapFade</item>
+    </style>
+
+    <style name="ClipSnapFade" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:activityOpenExitAnimation">@android:anim/fade_out</item>
+        <item name="android:activityCloseEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:activityCloseExitAnimation">@android:anim/fade_out</item>
+    </style>
+
     <!-- Transparent window so YouTube/Facebook stays visible behind the panel -->
     <style name="Theme.ClipSnap.Overlay" parent="@android:style/Theme.Translucent.NoTitleBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.35</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:colorAccent">@color/brand_light</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
     </style>
 </resources>

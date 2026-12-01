@@ -35,8 +35,9 @@ class DownloadService : Service() {
 
         /** Notification.Builder(ctx, channel) only exists on Android 8+. */
         fun builder(ctx: Context, channel: String): Notification.Builder =
-            if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, channel)
-            else @Suppress("DEPRECATION") Notification.Builder(ctx)
+            (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, channel)
+            else @Suppress("DEPRECATION") Notification.Builder(ctx))
+                .setColor(ctx.getColor(R.color.brand_light)) // green accent on icon and action buttons
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -90,12 +91,22 @@ class DownloadService : Service() {
                 }
                 try {
                     Engine.ready.first { it } // wait for yt-dlp to be unpacked on first launch
-                    stage = "Finding video…"
-                    val saved = Engine.downloadSection(this@DownloadService, url, start, end, height, audio) { p, line ->
-                        Log.d(TAG, line)
-                        stageFrom(line, full)?.let { stage = it }
-                        // Whole-file downloads report a real percentage (cuts go through ffmpeg: none)
-                        if (full && line.startsWith("[download]") && p > 0f) stage = "Downloading ${(p * 100).toInt()}%"
+                    suspend fun run(): Saved {
+                        stage = "Finding video…"
+                        return Engine.downloadSection(this@DownloadService, url, start, end, height, audio) { p, line ->
+                            Log.d(TAG, line)
+                            stageFrom(line, full)?.let { stage = it }
+                            // Whole-file downloads report a real percentage (cuts go through ffmpeg: none)
+                            if (full && line.startsWith("[download]") && p > 0f) stage = "Downloading ${(p * 100).toInt()}%"
+                        }
+                    }
+                    val saved = try { run() } catch (e: Exception) {
+                        // Site changed and yt-dlp is behind: update it once and retry
+                        if (gen != cancelGen || !Errors.looksOutdated(e)) throw e
+                        stage = "Updating download engine…"
+                        if (!EngineUpdate.maybeUpdate(this@DownloadService, afterFailure = true)) throw e
+                        Log.i(TAG, "yt-dlp updated after failure, retrying")
+                        run()
                     }
                     Log.i(TAG, "saved ${saved.name} in ${(SystemClock.elapsedRealtime() - t0) / 1000}s")
                     val what = if (audio) "Audio saved ✓" else if (full) "Video saved ✓" else "Clip saved ✓"
@@ -105,8 +116,7 @@ class DownloadService : Service() {
                         Log.i(TAG, "cancelled by user ($label)")
                     } else {
                         Log.e(TAG, "clip failed", e)
-                        notifyDone("${if (full) "Download" else "Clip"} failed ($label)",
-                            e.message?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: "Unknown error", null, audio)
+                        notifyDone("${if (full) "Download" else "Clip"} failed ($label)", Errors.friendly(e), null, audio)
                     }
                 } finally {
                     jobActive = false
@@ -163,6 +173,7 @@ class DownloadService : Service() {
             .setSmallIcon(R.drawable.ic_stat_clipsnap)
             .setContentTitle(title)
             .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text)) // error explanations are longer than one line
             .setAutoCancel(true)
         if (uri != null) {
             val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, if (audio) "audio/mpeg" else "video/mp4")

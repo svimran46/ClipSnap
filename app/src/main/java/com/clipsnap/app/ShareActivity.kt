@@ -29,6 +29,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 
 /**
  * The panel that appears over YouTube/Facebook after Share → ClipSnap.
@@ -65,7 +68,7 @@ class ShareActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            ClipSnapTheme {
                 // Why the link box is showing (bubble only): detection switched off, or it couldn't find Share
                 val hint = when {
                     !fromBubble || !askForLink.value -> null
@@ -158,20 +161,24 @@ private fun Overlay(
                 .imePadding()
                 .navigationBarsPadding()
                 .clickable(MutableInteractionSource(), null) {} // swallow taps on the panel
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .padding(20.dp),
+                .background(Palette.Elevated, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // grab handle
+            Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(CircleShape).background(Palette.Muted))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ContentCut, null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text("Clip this video", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Palette.orb), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.ContentCut, null, tint = Color.Black, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Text("Clip this video", style = MaterialTheme.typography.titleLarge, color = Color.White)
             }
             if (hint != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                    Text(hint, style = MaterialTheme.typography.bodySmall, color = Palette.Error,
                         modifier = Modifier.weight(1f))
-                    if (onEnableDetection != null) TextButton(onClick = onEnableDetection) { Text("Turn on") }
+                    if (onEnableDetection != null) LinkAction("Turn on", onEnableDetection)
                 }
             }
             if (editableUrl) {
@@ -181,11 +188,12 @@ private fun Overlay(
                     placeholder = { Text("Video link (copied links appear here)") },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodySmall,
+                    shape = RoundedCornerShape(8.dp), colors = snapFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
                 Text(url.value, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = MaterialTheme.typography.bodySmall, color = Palette.Subdued)
             }
 
             OutlinedTextField(
@@ -197,23 +205,20 @@ private fun Overlay(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
+                shape = RoundedCornerShape(8.dp), colors = snapFieldColors(),
+                textStyle = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus)
             )
             // Quality, remembered for next time. "Best" = highest available (cuts at 4K are slow on a phone).
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Quality.OPTIONS.forEach { h ->
-                    FilterChip(selected = quality == h,
-                        onClick = { quality = h; Quality.set(ctx, h) },
-                        label = { Text(Quality.label(h)) })
+                    PillChip(Quality.label(h), quality == h) { quality = h; Quality.set(ctx, h) }
                 }
             }
-            Button(onClick = { submit() }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                Text("Download clip · ${Quality.label(quality)}")
-            }
-            OutlinedButton(onClick = { submitFull() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Download full video · ${Quality.label(quality)}")
-            }
+            PrimaryPill("Download clip · ${Quality.label(quality)}", { submit() }, Modifier.fillMaxWidth(),
+                enabled = text.isNotBlank())
+            SecondaryPill("Download full video · ${Quality.label(quality)}", { submitFull() }, Modifier.fillMaxWidth())
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }

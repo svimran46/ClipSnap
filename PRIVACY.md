@@ -1,6 +1,6 @@
 # ClipSnap privacy policy
 
-_Last updated: 26 November 2026_
+_Last updated: 1 December 2026_
 
 **Short version: ClipSnap collects nothing. It has no account, no analytics, no ads and no server.**
 
@@ -8,10 +8,12 @@ _Last updated: 26 November 2026_
 - Clips and videos you download are saved to `Movies/ClipSnap` (or `Music/ClipSnap` for MP3) on your phone.
 - Your chosen video quality is saved in the app's own settings.
 - Temporary files used while cutting are deleted when each download finishes.
+- If ClipSnap crashes, a crash report (app version, Android version, phone model and the technical error) is saved on your phone. Next time you open ClipSnap it asks whether you want to report it: **Report** opens a pre-filled GitHub issue in your browser that you can read, edit or discard before posting. Nothing is sent automatically, and the saved report is deleted either way.
 
 ## What goes over the internet
 - To download a video, ClipSnap connects **directly** from your phone to the site the video is on (for example YouTube or Facebook), the same way a browser would. Those sites see a normal request from your phone and their own privacy policies apply.
-- On each launch ClipSnap updates its download engine (yt-dlp) from its official GitHub releases.
+- About once a day ClipSnap updates its download engine (yt-dlp) from its official GitHub releases.
+- About once a day ClipSnap asks GitHub whether a newer ClipSnap version exists (the public "latest release" page of the project). Nothing about you or your phone is sent; GitHub sees an ordinary request from your phone's internet address.
 - Nothing is sent to the ClipSnap developers.
 
 ## Permissions and why

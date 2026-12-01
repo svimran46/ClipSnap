@@ -87,13 +87,12 @@ class BubbleService : Service() {
         val view = FrameLayout(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(getColor(R.color.brand_deep))
-                setStroke(dp(2), getColor(R.color.brand_light))
+                setColor(getColor(R.color.brand_light)) // green disc, black glyph
             }
-            elevation = dp(6).toFloat()
+            elevation = dp(8).toFloat()
             addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_stat_clipsnap)
-                setColorFilter(Color.WHITE)
+                setColorFilter(Color.BLACK)
             }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
             contentDescription = "ClipSnap"
         }
@@ -113,6 +112,7 @@ class BubbleService : Service() {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.rawX; downY = e.rawY; startX = params.x; startY = params.y; dragging = false
                     v.alpha = 1f
+                    v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(90).start() // press feedback
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -127,6 +127,8 @@ class BubbleService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(220)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(3f)).start()
                     if (dragging) {
                         val close = overClose(e)
                         showCloseTarget(false)
@@ -135,7 +137,7 @@ class BubbleService : Service() {
                     } else openPanel()
                     true
                 }
-                MotionEvent.ACTION_CANCEL -> { showCloseTarget(false); true }
+                MotionEvent.ACTION_CANCEL -> { v.animate().scaleX(1f).scaleY(1f).start(); showCloseTarget(false); true }
                 else -> false
             }
         }

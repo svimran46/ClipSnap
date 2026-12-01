@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.content.Context
 
@@ -10,9 +10,9 @@ object Quality {
     fun label(h: Int) = if (h == 0) "Best" else "${h}p"
 
     fun get(ctx: Context): Int =
-        ctx.getSharedPreferences("clipcut", Context.MODE_PRIVATE).getInt(KEY, 1080).takeIf { it in OPTIONS } ?: 1080
+        ctx.getSharedPreferences("clipsnap", Context.MODE_PRIVATE).getInt(KEY, 1080).takeIf { it in OPTIONS } ?: 1080
 
     fun set(ctx: Context, h: Int) {
-        ctx.getSharedPreferences("clipcut", Context.MODE_PRIVATE).edit().putInt(KEY, h).apply()
+        ctx.getSharedPreferences("clipsnap", Context.MODE_PRIVATE).edit().putInt(KEY, h).apply()
     }
 }

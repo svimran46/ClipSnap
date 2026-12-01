@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 /**
  * Parses what the user types into one or more ranges.

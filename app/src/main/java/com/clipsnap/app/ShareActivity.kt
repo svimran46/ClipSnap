@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * The panel that appears over YouTube/Facebook after Share → ClipCut.
+ * The panel that appears over YouTube/Facebook after Share → ClipSnap.
  * Type "0:15 to 0:20", hit Download → it closes and the clip downloads in the background.
  */
 class ShareActivity : ComponentActivity() {
@@ -69,7 +69,7 @@ class ShareActivity : ComponentActivity() {
                 // Why the link box is showing (bubble only): detection switched off, or it couldn't find Share
                 val hint = when {
                     !fromBubble || !askForLink.value -> null
-                    ClipA11yService.instance == null -> "Auto link detection is off (Android turns it off when ClipCut is updated)."
+                    ClipA11yService.instance == null -> "Auto link detection is off (Android turns it off when ClipSnap is updated)."
                     else -> "Couldn't find this video's Share button. Check the link below."
                 }
                 Overlay(url, editableUrl = askForLink.value, hint = hint,

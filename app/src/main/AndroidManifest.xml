@@ -11,7 +11,7 @@
 
     <application
         android:name=".ClipApp"
-        android:label="ClipCut"
+        android:label="ClipSnap"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -32,8 +32,8 @@
         <activity
             android:name=".ShareActivity"
             android:exported="true"
-            android:label="ClipCut"
-            android:theme="@style/Theme.ClipCut.Overlay"
+            android:label="ClipSnap"
+            android:theme="@style/Theme.ClipSnap.Overlay"
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:noHistory="true"
@@ -64,7 +64,7 @@
         <service
             android:name=".ClipA11yService"
             android:exported="true"
-            android:label="ClipCut link detection"
+            android:label="ClipSnap link detection"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

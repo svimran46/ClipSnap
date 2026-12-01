@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.app.Application
 import android.util.Log
@@ -22,7 +22,7 @@ class ClipApp : Application() {
                 // YouTube changes often; keep yt-dlp fresh on every launch
                 YoutubeDL.getInstance().updateYoutubeDL(this@ClipApp, YoutubeDL.UpdateChannel._STABLE)
             } catch (e: Exception) {
-                Log.e("ClipCut", "engine init/update failed", e)
+                Log.e("ClipSnap", "engine init/update failed", e)
                 Engine.ready.value = true // init may have succeeded even if update failed
             }
         }

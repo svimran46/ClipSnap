@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.accessibilityservice.AccessibilityService
 import android.os.Handler
@@ -56,7 +56,7 @@ class ClipA11yService : AccessibilityService() {
             SHARE.matches(label) || label.startsWith("Share button", true) || label.startsWith("Send this to friends", true)
         }
         val share = pickShareForVisibleVideo(root, shares)
-        Log.d("ClipCut", "grab: ${shares.size} share buttons, picked=${share?.let { (it.contentDescription ?: it.text) }}")
+        Log.d("ClipSnap", "grab: ${shares.size} share buttons, picked=${share?.let { (it.contentDescription ?: it.text) }}")
         if (share == null || !click(share)) { done(false); return }
 
         // The share sheet takes a moment to appear; poll for "Copy link"
@@ -86,7 +86,7 @@ class ClipA11yService : AccessibilityService() {
                 // press once, and treat it as copied. The panel reads/validates the clipboard itself.
                 facebook && clicks == 0 && copy != null && feedSheetOpen() -> {
                     if (seen >= 3 && click(copy)) {
-                        Log.d("ClipCut", "grab: pressed Copy link once (fb feed sheet), link copied")
+                        Log.d("ClipSnap", "grab: pressed Copy link once (fb feed sheet), link copied")
                         sheetLeftOpen = true
                         // Close the sheet first (Back must not hit our panel), then open the panel
                         main.postDelayed({ closeLeftoverSheet() }, 400)
@@ -97,13 +97,13 @@ class ClipA11yService : AccessibilityService() {
                 // Pressed and the sheet closed by itself (YouTube, Reels), or Facebook's feed sheet now
                 // shows "Copied" (it stays open) → the link is on the clipboard
                 clicks > 0 && (copy == null || copiedShown()) -> {
-                    Log.d("ClipCut", "link copied")
+                    Log.d("ClipSnap", "link copied")
                     if (facebook) { sheetLeftOpen = true; closeLeftoverSheet() }
                     main.postDelayed({ done(true) }, 500)
                 }
                 // A press while the sheet is still sliding in gets ignored: press again
                 copy != null && clicks < 4 && (clicks == 0 || tries % 3 == 0) && click(copy) -> {
-                    Log.d("ClipCut", "grab: pressed Copy link (try $tries)")
+                    Log.d("ClipSnap", "grab: pressed Copy link (try $tries)")
                     clicks++; tries++; main.postDelayed(::poll, 400)
                 }
                 ++tries < 24 -> main.postDelayed(::poll, 150)
@@ -125,7 +125,7 @@ class ClipA11yService : AccessibilityService() {
             val roots = (windows.mapNotNull { it.root } + listOfNotNull(rootInActiveWindow))
                 .filter { it.packageName?.startsWith("com.facebook") == true }
             val open = findNode(roots) { it.equals("Share now", true) } != null
-            Log.d("ClipCut", "leftover share sheet open=$open try=$n")
+            Log.d("ClipSnap", "leftover share sheet open=$open try=$n")
             when {
                 open -> {
                     // The sheet's own Close handle; Back only if it has none (the sheet has focus then)

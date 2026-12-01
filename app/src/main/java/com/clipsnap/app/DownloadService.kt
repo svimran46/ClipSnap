@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.app.*
 import android.content.Context
@@ -18,11 +18,11 @@ import java.util.concurrent.atomic.AtomicInteger
 class DownloadService : Service() {
 
     companion object {
-        private const val TAG = "ClipCut"
+        private const val TAG = "ClipSnap"
         private const val CH_PROGRESS = "clip_progress"
         private const val CH_DONE = "clip_done"
         private const val FG_ID = 1
-        private const val ACTION_CANCEL = "com.clipcut.app.CANCEL_DOWNLOADS"
+        private const val ACTION_CANCEL = "com.clipsnap.app.CANCEL_DOWNLOADS"
         private val doneIds = AtomicInteger(100)
 
         /** end < 0 → whole video. height: 0 = best, else max height (see [Quality]). audio → MP3. */
@@ -99,7 +99,7 @@ class DownloadService : Service() {
                     }
                     Log.i(TAG, "saved ${saved.name} in ${(SystemClock.elapsedRealtime() - t0) / 1000}s")
                     val what = if (audio) "Audio saved ✓" else if (full) "Video saved ✓" else "Clip saved ✓"
-                    notifyDone(what, "${saved.name} · ${if (audio) "Music" else "Movies"}/ClipCut", saved.uri, audio)
+                    notifyDone(what, "${saved.name} · ${if (audio) "Music" else "Movies"}/ClipSnap", saved.uri, audio)
                 } catch (e: Exception) {
                     if (gen != cancelGen) {
                         Log.i(TAG, "cancelled by user ($label)")
@@ -145,7 +145,7 @@ class DownloadService : Service() {
     private fun progressNotif(text: String): Notification =
         builder(this, CH_PROGRESS)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("ClipCut")
+            .setContentTitle("ClipSnap")
             .setContentText(text)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
@@ -160,7 +160,7 @@ class DownloadService : Service() {
 
     private fun notifyDone(title: String, text: String, uri: android.net.Uri?, audio: Boolean = false) {
         val b = builder(this, CH_DONE)
-            .setSmallIcon(R.drawable.ic_stat_clipcut)
+            .setSmallIcon(R.drawable.ic_stat_clipsnap)
             .setContentTitle(title)
             .setContentText(text)
             .setAutoCancel(true)

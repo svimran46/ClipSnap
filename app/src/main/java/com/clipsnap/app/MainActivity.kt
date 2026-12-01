@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.content.Intent
 import android.os.Bundle
@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
         }
         if (!android.provider.Settings.canDrawOverlays(this)) {
             wantBubble = true
-            android.widget.Toast.makeText(this, "Allow ClipCut to display over other apps", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(this, "Allow ClipSnap to display over other apps", android.widget.Toast.LENGTH_LONG).show()
             startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 android.net.Uri.parse("package:$packageName")))
             return
@@ -168,7 +168,7 @@ fun ClipScreen(vm: ClipViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.ContentCut, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
-            Text("ClipCut", style = MaterialTheme.typography.headlineSmall)
+            Text("ClipSnap", style = MaterialTheme.typography.headlineSmall)
         }
         OutlinedTextField(
             value = vm.url, onValueChange = { vm.url = it },
@@ -182,7 +182,7 @@ fun ClipScreen(vm: ClipViewModel) {
         ) { Text(if (ready) "Load video" else "Preparing engine…") }
 
         when (val s = vm.state) {
-            UiState.Idle -> Text("Tip: tap Share in YouTube or Facebook and choose ClipCut.",
+            UiState.Idle -> Text("Tip: tap Share in YouTube or Facebook and choose ClipSnap.",
                 style = MaterialTheme.typography.bodySmall)
             UiState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             is UiState.Ready -> Picker(s.meta) { a, b, h, audio -> vm.download(ctx, s.meta, a, b, h, audio) }

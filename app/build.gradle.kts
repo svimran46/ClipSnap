@@ -15,10 +15,10 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.clipcut.app"
+    namespace = "com.clipsnap.app"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.clipcut.app"
+        applicationId = "com.clipsnap.app"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

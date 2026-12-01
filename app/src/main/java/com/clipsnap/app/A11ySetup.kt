@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.content.Context
 import android.content.Intent
@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Turning on "ClipCut link detection".
+ * Turning on "ClipSnap link detection".
  *
  * Android 13+ blocks accessibility services of apps installed from a file (not a store) until the
  * user taps ⋮ → "Allow restricted settings" on the app's info page. Without that step the switch
@@ -53,27 +53,27 @@ fun A11ySetupDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "When you tap the bubble, ClipCut presses the video app's own Share → Copy link for you. " +
+                    "When you tap the bubble, ClipSnap presses the video app's own Share → Copy link for you. " +
                         "It only acts when you tap the bubble, only in YouTube and Facebook, and reads nothing else.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 var n = 1
                 if (A11ySetup.needsRestrictedStep) {
                     Step(n++, "Allow restricted settings",
-                        "Android hides this switch for apps installed from a file. On ClipCut's App info page, " +
+                        "Android hides this switch for apps installed from a file. On ClipSnap's App info page, " +
                             "tap ⋮ (top right) → Allow restricted settings, then confirm. " +
                             "No ⋮ menu? Skip this step: your phone doesn't need it.")
                     OutlinedButton(onClick = { A11ySetup.openAppInfo(ctx) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Open App info")
                     }
                 }
-                Step(n, "Switch on ClipCut link detection",
-                    "In Accessibility, open Downloaded apps (or Installed services) → ClipCut link detection → On.")
+                Step(n, "Switch on ClipSnap link detection",
+                    "In Accessibility, open Downloaded apps (or Installed services) → ClipSnap link detection → On.")
                 OutlinedButton(onClick = { A11ySetup.openAccessibility(ctx) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Open Accessibility settings")
                 }
                 Text(
-                    "Android switches it off again whenever ClipCut is updated. Just repeat the last step.",
+                    "Android switches it off again whenever ClipSnap is updated. Just repeat the last step.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

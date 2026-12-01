@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.content.ContentValues
 import android.content.Context
@@ -63,10 +63,10 @@ object Engine {
                 }
                 YoutubeDL.getInstance().execute(req, "prefetch-${System.nanoTime()}")
                 val f = dir.listFiles()?.firstOrNull { it.name.endsWith(".info.json") }
-                Log.i("ClipCut", "prefetch ${if (f != null) "ok" else "no file"} in ${(SystemClock.elapsedRealtime() - t0) / 1000}s")
+                Log.i("ClipSnap", "prefetch ${if (f != null) "ok" else "no file"} in ${(SystemClock.elapsedRealtime() - t0) / 1000}s")
                 f
             } catch (e: Exception) {
-                Log.w("ClipCut", "prefetch failed", e); null
+                Log.w("ClipSnap", "prefetch failed", e); null
             }
         }
         prefetches.put(url, Prefetch(SystemClock.elapsedRealtime(), dir, job))?.dir?.deleteRecursively()
@@ -135,7 +135,7 @@ object Engine {
                 if (pre == null || e is kotlinx.coroutines.CancellationException ||
                     e is YoutubeDL.CanceledException) throw e
                 // Saved info was refused (e.g. 403): fall back to a normal full run
-                Log.w("ClipCut", "prefetched info failed, retrying without it: ${e.message?.lineSequence()?.lastOrNull { it.isNotBlank() }}")
+                Log.w("ClipSnap", "prefetched info failed, retrying without it: ${e.message?.lineSequence()?.lastOrNull { it.isNotBlank() }}")
                 work.listFiles()?.forEach { it.deleteRecursively() }
                 YoutubeDL.getInstance().execute(request(null), PROC, callback = progress)
             }
@@ -161,13 +161,13 @@ object Engine {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/ClipCut")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/ClipSnap")
             }
             val uri = ctx.contentResolver.insert(coll, values) ?: error("MediaStore insert failed")
             ctx.contentResolver.openOutputStream(uri)!!.use { o -> src.inputStream().use { it.copyTo(o) } }
             Saved(name, uri)
         } else {
-            val dir = File(Environment.getExternalStoragePublicDirectory(folder), "ClipCut").apply { mkdirs() }
+            val dir = File(Environment.getExternalStoragePublicDirectory(folder), "ClipSnap").apply { mkdirs() }
             val dest = File(dir, name); src.copyTo(dest, overwrite = true)
             Saved(name, null)
         }

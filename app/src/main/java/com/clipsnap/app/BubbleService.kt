@@ -1,4 +1,4 @@
-package com.clipcut.app
+package com.clipsnap.app
 
 import android.annotation.SuppressLint
 import android.app.*
@@ -22,7 +22,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * Floating ClipCut bubble that stays on top of YouTube / Facebook.
+ * Floating ClipSnap bubble that stays on top of YouTube / Facebook.
  * Tap → the clip panel opens (link taken from the clipboard). Drag → move it.
  * Drag onto the ✕ at the bottom → bubble closes.
  */
@@ -31,7 +31,7 @@ class BubbleService : Service() {
     companion object {
         private const val CH = "bubble"
         private const val FG_ID = 2
-        private const val ACTION_STOP = "com.clipcut.app.STOP_BUBBLE"
+        private const val ACTION_STOP = "com.clipsnap.app.STOP_BUBBLE"
 
         @Volatile var running = false; private set
         private var instance: BubbleService? = null
@@ -92,10 +92,10 @@ class BubbleService : Service() {
             }
             elevation = dp(6).toFloat()
             addView(ImageView(context).apply {
-                setImageResource(R.drawable.ic_stat_clipcut)
+                setImageResource(R.drawable.ic_stat_clipsnap)
                 setColorFilter(Color.WHITE)
             }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
-            contentDescription = "ClipCut"
+            contentDescription = "ClipSnap"
         }
         params = WindowManager.LayoutParams(
             size, size, overlayType(),
@@ -216,8 +216,8 @@ class BubbleService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val n = DownloadService.builder(this, CH)
-            .setSmallIcon(R.drawable.ic_stat_clipcut)
-            .setContentTitle("ClipCut bubble is on")
+            .setSmallIcon(R.drawable.ic_stat_clipsnap)
+            .setContentTitle("ClipSnap bubble is on")
             .setContentText("Tap the bubble on a video to clip it")
             .setOngoing(true)
             .setContentIntent(open)

@@ -150,12 +150,7 @@ object Engine {
         }
     }
 
-    /** Old API kept for the full-screen picker in MainActivity. */
-    suspend fun downloadClip(
-        ctx: Context, meta: VideoMeta, startSec: Int, endSec: Int, maxHeight: Int, audioOnly: Boolean,
-        onProgress: (Float, String) -> Unit,
-    ): String = downloadSection(ctx, meta.url, startSec, endSec, maxHeight, audioOnly, onProgress).name
-
+    /** Stops the running clip job (only one runs at a time: DownloadService queues them). */
     fun cancel() { YoutubeDL.getInstance().destroyProcessById(PROC) }
 
     private fun saveToGallery(ctx: Context, src: File, name: String, audio: Boolean): Saved {

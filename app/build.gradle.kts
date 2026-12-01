@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,6 +7,12 @@ plugins {
 }
 
 val ytdl = "0.18.1"
+
+// Release signing: keystore.properties (git-ignored) at the project root, see README "Release signing".
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
 
 android {
     namespace = "com.clipcut.app"
@@ -26,10 +34,23 @@ android {
             isUniversalApk = true
         }
     }
+    signingConfigs {
+        create("release") {
+            if (keystoreProps.isNotEmpty()) {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug") // replace with your keystore
+            // Real key when keystore.properties exists; otherwise the debug key (local testing only,
+            // never publish those APKs: users could not update to a properly signed one).
+            signingConfig = if (keystoreProps.isNotEmpty()) signingConfigs.getByName("release")
+                else signingConfigs.getByName("debug")
         }
     }
     packaging { jniLibs { useLegacyPackaging = true } } // required: extractNativeLibs

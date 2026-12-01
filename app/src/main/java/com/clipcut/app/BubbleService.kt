@@ -87,14 +87,14 @@ class BubbleService : Service() {
         val view = FrameLayout(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#E6D0BCFF"))
-                setStroke(dp(2), Color.WHITE)
+                setColor(getColor(R.color.brand_deep))
+                setStroke(dp(2), getColor(R.color.brand_light))
             }
             elevation = dp(6).toFloat()
             addView(ImageView(context).apply {
-                setImageResource(android.R.drawable.ic_menu_crop)
-                setColorFilter(Color.parseColor("#381E72"))
-            }, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
+                setImageResource(R.drawable.ic_stat_clipcut)
+                setColorFilter(Color.WHITE)
+            }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
             contentDescription = "ClipCut"
         }
         params = WindowManager.LayoutParams(
@@ -216,7 +216,7 @@ class BubbleService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val n = DownloadService.builder(this, CH)
-            .setSmallIcon(android.R.drawable.ic_menu_crop)
+            .setSmallIcon(R.drawable.ic_stat_clipcut)
             .setContentTitle("ClipCut bubble is on")
             .setContentText("Tap the bubble on a video to clip it")
             .setOngoing(true)

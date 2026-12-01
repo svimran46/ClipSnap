@@ -22,12 +22,14 @@ class DownloadService : Service() {
         private const val CH_PROGRESS = "clip_progress"
         private const val CH_DONE = "clip_done"
         private const val FG_ID = 1
+        private const val ACTION_CANCEL = "com.clipcut.app.CANCEL_DOWNLOADS"
         private val doneIds = AtomicInteger(100)
 
-        /** end < 0 → whole video. height: 0 = best, else max height (see [Quality]). */
-        fun enqueue(ctx: Context, url: String, start: Int, end: Int, height: Int) {
+        /** end < 0 → whole video. height: 0 = best, else max height (see [Quality]). audio → MP3. */
+        fun enqueue(ctx: Context, url: String, start: Int, end: Int, height: Int, audio: Boolean = false) {
             val i = Intent(ctx, DownloadService::class.java)
                 .putExtra("url", url).putExtra("start", start).putExtra("end", end).putExtra("height", height)
+                .putExtra("audio", audio)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
         }
 
@@ -45,23 +47,36 @@ class DownloadService : Service() {
     /** True only while a job is running; late progress callbacks must not re-post the notification. */
     @Volatile private var jobActive = false
     @Volatile private var stage = "Starting…"
+    /** Bumped by Cancel: every job enqueued before it (running or still queued) is dropped. */
+    @Volatile private var cancelGen = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createChannels()
         goForeground(progressNotif("Queued…"))
+        if (intent?.action == ACTION_CANCEL) {
+            cancelGen++
+            Engine.cancel() // stops the running yt-dlp process; queued jobs see the new generation and skip
+            finishIfIdle()
+            return START_NOT_STICKY
+        }
         val url = intent?.getStringExtra("url")
         if (url == null) { finishIfIdle(); return START_NOT_STICKY }
         val start = intent.getIntExtra("start", 0)
         val end = intent.getIntExtra("end", 0)
         val height = intent.getIntExtra("height", 1080)
+        val audio = intent.getBooleanExtra("audio", false)
         val full = end < 0
-        val label = (if (full) "Full video" else "${Engine.fmt(start)} → ${Engine.fmt(end)}") + " · ${Quality.label(height)}"
+        val label = (if (full) "Full video" else "${Engine.fmt(start)} → ${Engine.fmt(end)}") +
+            " · ${if (audio) "MP3" else Quality.label(height)}"
+        val gen = cancelGen
         pending.incrementAndGet()
 
         scope.launch {
+          try {
             queueLock.withLock {
+                if (gen != cancelGen) return@withLock // cancelled while waiting in the queue
                 stage = "Preparing…"
                 jobActive = true
                 val t0 = SystemClock.elapsedRealtime()
@@ -76,24 +91,32 @@ class DownloadService : Service() {
                 try {
                     Engine.ready.first { it } // wait for yt-dlp to be unpacked on first launch
                     stage = "Finding video…"
-                    val saved = Engine.downloadSection(this@DownloadService, url, start, end, height) { p, line ->
+                    val saved = Engine.downloadSection(this@DownloadService, url, start, end, height, audio) { p, line ->
                         Log.d(TAG, line)
                         stageFrom(line, full)?.let { stage = it }
                         // Whole-file downloads report a real percentage (cuts go through ffmpeg: none)
                         if (full && line.startsWith("[download]") && p > 0f) stage = "Downloading ${(p * 100).toInt()}%"
                     }
                     Log.i(TAG, "saved ${saved.name} in ${(SystemClock.elapsedRealtime() - t0) / 1000}s")
-                    notifyDone(if (full) "Video saved ✓" else "Clip saved ✓", "${saved.name} · Movies/ClipCut", saved.uri)
+                    val what = if (audio) "Audio saved ✓" else if (full) "Video saved ✓" else "Clip saved ✓"
+                    notifyDone(what, "${saved.name} · ${if (audio) "Music" else "Movies"}/ClipCut", saved.uri, audio)
                 } catch (e: Exception) {
-                    Log.e(TAG, "clip failed", e)
-                    notifyDone("${if (full) "Download" else "Clip"} failed ($label)", e.message?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: "Unknown error", null)
+                    if (gen != cancelGen) {
+                        Log.i(TAG, "cancelled by user ($label)")
+                    } else {
+                        Log.e(TAG, "clip failed", e)
+                        notifyDone("${if (full) "Download" else "Clip"} failed ($label)",
+                            e.message?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: "Unknown error", null, audio)
+                    }
                 } finally {
                     jobActive = false
                     ticker.cancelAndJoin()
                 }
             }
+          } finally {
             pending.decrementAndGet()
             finishIfIdle()
+          }
         }
         return START_NOT_STICKY
     }
@@ -127,16 +150,22 @@ class DownloadService : Service() {
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setProgress(0, 0, true)
+            .addAction(Notification.Action.Builder(null, "Cancel", cancelIntent).build())
             .build()
 
-    private fun notifyDone(title: String, text: String, uri: android.net.Uri?) {
+    private val cancelIntent by lazy {
+        PendingIntent.getService(this, 1, Intent(this, DownloadService::class.java).setAction(ACTION_CANCEL),
+            PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun notifyDone(title: String, text: String, uri: android.net.Uri?, audio: Boolean = false) {
         val b = builder(this, CH_DONE)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setSmallIcon(R.drawable.ic_stat_clipcut)
             .setContentTitle(title)
             .setContentText(text)
             .setAutoCancel(true)
         if (uri != null) {
-            val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
+            val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, if (audio) "audio/mpeg" else "video/mp4")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             b.setContentIntent(PendingIntent.getActivity(this, uri.hashCode(), view, PendingIntent.FLAG_IMMUTABLE))
         }

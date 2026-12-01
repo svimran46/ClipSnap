@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ClipCut brand -->
+    <color name="brand_deep">#2B1A5E</color>
+    <color name="brand_light">#D0BCFF</color>
+    <color name="brand_on_light">#381E72</color>
+    <color name="ic_launcher_background">#2B1A5E</color>
+</resources>

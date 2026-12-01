@@ -1,0 +1,96 @@
+package com.clipcut.app
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+/**
+ * Turning on "ClipCut link detection".
+ *
+ * Android 13+ blocks accessibility services of apps installed from a file (not a store) until the
+ * user taps ⋮ → "Allow restricted settings" on the app's info page. Without that step the switch
+ * in Accessibility settings is greyed out, so we walk the user through both screens.
+ */
+object A11ySetup {
+    /** Sideloaded installs on Android 13+ need the extra "Allow restricted settings" step. */
+    val needsRestrictedStep: Boolean get() = Build.VERSION.SDK_INT >= 33
+
+    fun openAppInfo(ctx: Context) = ctx.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
+
+    fun openAccessibility(ctx: Context) = ctx.startActivity(
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
+}
+
+@Composable
+fun A11ySetupDialog(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Turn on link detection") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "When you tap the bubble, ClipCut presses the video app's own Share → Copy link for you. " +
+                        "It only acts when you tap the bubble, only in YouTube and Facebook, and reads nothing else.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                var n = 1
+                if (A11ySetup.needsRestrictedStep) {
+                    Step(n++, "Allow restricted settings",
+                        "Android hides this switch for apps installed from a file. On ClipCut's App info page, " +
+                            "tap ⋮ (top right) → Allow restricted settings, then confirm. " +
+                            "No ⋮ menu? Skip this step: your phone doesn't need it.")
+                    OutlinedButton(onClick = { A11ySetup.openAppInfo(ctx) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Open App info")
+                    }
+                }
+                Step(n, "Switch on ClipCut link detection",
+                    "In Accessibility, open Downloaded apps (or Installed services) → ClipCut link detection → On.")
+                OutlinedButton(onClick = { A11ySetup.openAccessibility(ctx) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Accessibility settings")
+                }
+                Text(
+                    "Android switches it off again whenever ClipCut is updated. Just repeat the last step.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+    )
+}
+
+@Composable
+private fun Step(n: Int, title: String, body: String) {
+    Row {
+        Text("$n.", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        Column {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(body, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}

@@ -29,7 +29,7 @@ sealed interface UiState {
     data object Idle : UiState
     data object Loading : UiState
     data class Ready(val meta: VideoMeta) : UiState
-    data class Downloading(val meta: VideoMeta, val progress: Float, val line: String) : UiState
+    /** [path] is the message shown to the user once the job is queued. */
     data class Done(val meta: VideoMeta, val path: String) : UiState
     data class Error(val msg: String, val meta: VideoMeta? = null) : UiState
 }
@@ -48,43 +48,44 @@ class ClipViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Hands the job to [DownloadService] (same queue as the share panel), so it keeps running
+     * after the user leaves the app. Progress and Cancel live in the notification.
+     */
     fun download(ctx: android.content.Context, meta: VideoMeta, s: Int, e: Int, h: Int, audio: Boolean) {
-        state = UiState.Downloading(meta, 0f, "Starting…")
-        job = viewModelScope.launch {
-            state = try {
-                val path = Engine.downloadClip(ctx, meta, s, e, h, audio) { p, l ->
-                    state = UiState.Downloading(meta, p, l)
-                }
-                UiState.Done(meta, path)
-            } catch (ex: Exception) { UiState.Error(ex.message ?: "Download failed", meta) }
-        }
+        DownloadService.enqueue(ctx.applicationContext, meta.url, s, e, h, audio)
+        val what = when { audio -> "Audio"; e < 0 -> "Full video"; else -> "Clip ${Engine.fmt(s)} → ${Engine.fmt(e)}" }
+        state = UiState.Done(meta, "$what added to downloads. You can leave the app: the notification shows progress.")
     }
-
-    fun cancel() { Engine.cancel(); job?.cancel(); state = UiState.Idle }
     fun back(meta: VideoMeta) { state = UiState.Ready(meta) }
 }
 
 class MainActivity : ComponentActivity() {
     private val vm: ClipViewModel by viewModels()
 
+    companion object { const val EXTRA_SETUP_A11Y = "setup_a11y" }
+
     private val bubbleOn = mutableStateOf(false)
     private val autoOn = mutableStateOf(false)
+    private val showA11ySetup = mutableStateOf(false)
     private var wantBubble = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handle(intent)
+        // Download progress, Cancel and "saved" all live in notifications
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 3)
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Surface(Modifier.fillMaxSize()) {
                     Column {
-                        BubbleCard(bubbleOn.value, autoOn.value, ::toggleBubble) {
-                            startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                            android.widget.Toast.makeText(this@MainActivity,
-                                "Open \"ClipCut link detection\" and turn it on", android.widget.Toast.LENGTH_LONG).show()
-                        }
+                        BubbleCard(bubbleOn.value, autoOn.value, ::toggleBubble) { showA11ySetup.value = true }
                         ClipScreen(vm)
                     }
+                    if (showA11ySetup.value) A11ySetupDialog(onDismiss = { showA11ySetup.value = false })
                 }
             }
         }
@@ -100,6 +101,8 @@ class MainActivity : ComponentActivity() {
         window.decorView.postDelayed({
             bubbleOn.value = BubbleService.running
             autoOn.value = ClipA11yService.instance != null
+            // Back from settings with detection now on: the guide has done its job
+            if (autoOn.value) showA11ySetup.value = false
         }, 500)
     }
 
@@ -123,6 +126,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(i: Intent?) {
+        if (i?.getBooleanExtra(EXTRA_SETUP_A11Y, false) == true) showA11ySetup.value = true
         if (i?.action == Intent.ACTION_SEND) Engine.extractUrl(i.getStringExtra(Intent.EXTRA_TEXT))?.let(vm::load)
     }
 }
@@ -173,7 +177,7 @@ fun ClipScreen(vm: ClipViewModel) {
         )
         Button(
             onClick = { Engine.extractUrl(vm.url)?.let(vm::load) },
-            enabled = ready && vm.state !is UiState.Loading && vm.state !is UiState.Downloading,
+            enabled = ready && vm.state !is UiState.Loading,
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (ready) "Load video" else "Preparing engine…") }
 
@@ -182,15 +186,9 @@ fun ClipScreen(vm: ClipViewModel) {
                 style = MaterialTheme.typography.bodySmall)
             UiState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             is UiState.Ready -> Picker(s.meta) { a, b, h, audio -> vm.download(ctx, s.meta, a, b, h, audio) }
-            is UiState.Downloading -> {
-                Header(s.meta)
-                LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
-                Text(s.line.take(120), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = vm::cancel) { Text("Cancel") }
-            }
             is UiState.Done -> {
                 Header(s.meta)
-                Text("Saved to ${s.path}")
+                Text(s.path)
                 OutlinedButton(onClick = { vm.back(s.meta) }) { Text("Cut another clip") }
             }
             is UiState.Error -> {

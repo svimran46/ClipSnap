@@ -13,7 +13,8 @@
         android:name=".ClipApp"
         android:label="ClipCut"
         android:extractNativeLibs="true"
-        android:icon="@android:drawable/ic_menu_crop"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <!-- Full app (launcher icon) -->

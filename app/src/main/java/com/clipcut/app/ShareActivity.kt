@@ -91,10 +91,11 @@ class ShareActivity : ComponentActivity() {
         }
     }
 
+    /** Opens the step-by-step guide (Android 13+ needs "Allow restricted settings" first). */
     private fun openAccessibilitySettings() {
-        startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        startActivity(android.content.Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_SETUP_A11Y, true)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-        Toast.makeText(this, "Open \"ClipCut link detection\" and turn it on", Toast.LENGTH_LONG).show()
         finish()
     }
 

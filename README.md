@@ -6,16 +6,30 @@ The panel closes, you keep watching, and the clip downloads at the **highest ava
 Accepted formats: `0:15 to 0:20`, `0:15-0:20`, `15-20`, `1:02:03 to 1:02:30`, and several clips at once: `0:15 to 0:20, 1:00 to 1:10`.
 
 ## Build
-1. Open the `ClipCut` folder in Android Studio (Ladybug or newer). Let it create the Gradle wrapper and sync.
-2. Run on a device, or **Build → Generate Signed APK**.
-3. Per-ABI APKs land in `app/build/outputs/apk/release/` (`arm64-v8a` is the one for most phones; `universal` works everywhere but is bigger).
+1. Open the `ClipCut` folder in Android Studio (Ladybug or newer), or use the command line: `gradlew.bat assembleRelease`.
+2. Per-ABI APKs land in `app/build/outputs/apk/release/` (`arm64-v8a` is the one for most phones; `universal` works everywhere but is bigger).
+
+## Release signing
+Without `keystore.properties` the release build is signed with the **debug key**: fine for testing, never publish it.
+
+1. Create the key once (keytool ships with the JDK). It asks for a password and your name; choose a strong password:
+   ```
+   keytool -genkeypair -v -keystore clipcut-release.jks -alias clipcut -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. Copy `keystore.properties.example` to `keystore.properties` and fill in the passwords.
+3. `gradlew.bat assembleRelease` now signs with that key.
+
+**Back up `clipcut-release.jks` and its password in two safe places.** Android only installs an update signed with the same key, so losing it means every user must uninstall to update. Both files are git-ignored; never commit them.
+
+## Turning on link detection
+Android 13+ greys out accessibility switches for apps installed from a file. The app walks users through it (main screen → *Turn on*): App info → ⋮ → **Allow restricted settings**, then Accessibility → **ClipCut link detection** → On. Android turns it off again after every update.
 
 ## How it works
 - `ShareActivity` is a transparent `SEND text/plain` share target: a bottom panel over the current app.
-- `TimeRange` parses the typed ranges; `DownloadService` (foreground service) queues and runs them with a progress notification.
-- `MainActivity` (launcher icon) is the full-screen picker with a slider and quality choice.
+- `TimeRange` parses the typed ranges; `DownloadService` (foreground service) queues and runs every download (panel and main screen) with a progress notification that has a **Cancel** button.
+- `MainActivity` (launcher icon) is the full-screen picker with a slider and quality choice; it hands jobs to `DownloadService`, so they keep going after you leave the app.
 - `Engine.fetchMeta` → `yt-dlp -J` for title, duration and thumbnail.
-- `Engine.downloadClip` → `yt-dlp --download-sections "*HH:MM:SS-HH:MM:SS" --force-keyframes-at-cuts`, then copies the file to `Movies/ClipCut` (or `Music/ClipCut` for MP3) via MediaStore.
+- `Engine.downloadSection` → `yt-dlp --download-sections "*HH:MM:SS-HH:MM:SS" --force-keyframes-at-cuts`, then copies the file to `Movies/ClipCut` (or `Music/ClipCut` for MP3) via MediaStore.
 - yt-dlp self-updates on each launch (`updateYoutubeDL`), because YouTube breaks extractors often.
 
 ## Floating bubble
@@ -25,8 +39,11 @@ In the video: **Share - Copy link**, tap the bubble, type `0:15 to 0:20`, **Down
 - `BubbleService` - foreground service (`specialUse`) that draws the draggable bubble with `TYPE_APPLICATION_OVERLAY`.
 - Tap opens `ShareActivity` with `from_bubble`; it reads the link from the clipboard once its window has focus (Android 10+ only allows clipboard reads then).
 
-## Distribution
+## Distribution and licence
 Google Play rejects YouTube downloaders, so publish the APK on GitHub Releases, your site, or F-Droid.
+
+ClipCut is **GPL-3.0-or-later** (see `LICENSE`), because youtubedl-android is GPL-3.0. Publish the source next to every APK. Bundled components: `THIRD_PARTY_NOTICES.md`. Privacy policy: `PRIVACY.md`.
+ClipCut is not affiliated with YouTube, Google, Facebook or Meta; don't use their logos in the app or release pages.
 
 ## Next ideas
 - In-app preview player (ExoPlayer) to set marks while watching

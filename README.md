@@ -45,8 +45,16 @@ In the video: **Share - Copy link**, tap the bubble, type `0:15 to 0:20`, **Down
 ## Distribution and licence
 Google Play rejects YouTube downloaders, so publish the APK on GitHub Releases, your site, or F-Droid.
 
-ClipSnap is **GPL-3.0-or-later** (see `LICENSE`), because youtubedl-android is GPL-3.0. Publish the source next to every APK. Bundled components: `THIRD_PARTY_NOTICES.md`. Privacy policy: `PRIVACY.md`.
+ClipSnap is **GPL-3.0-or-later** (see `LICENSE`), because youtubedl-android is GPL-3.0. Copyright (C) 2026 The ClipSnap authors. Publish the source next to every APK. Bundled components: `THIRD_PARTY_NOTICES.md`. Privacy policy: `PRIVACY.md`.
 ClipSnap is not affiliated with YouTube, Google, Facebook or Meta; don't use their logos in the app or release pages.
+
+## Contributing
+
+Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up, then pick an
+issue labelled [`good first issue`](https://github.com/svimran46/ClipSnap/labels/good%20first%20issue)
+or [`help wanted`](https://github.com/svimran46/ClipSnap/labels/help%20wanted). Questions and ideas go in
+[Discussions](https://github.com/svimran46/ClipSnap/discussions). Please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md); report security issues privately (see [SECURITY.md](SECURITY.md)).
 
 ## Next ideas
 - In-app preview player (ExoPlayer) to set marks while watching

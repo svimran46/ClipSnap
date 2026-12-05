@@ -32,9 +32,22 @@ object Engine {
     fun extractUrl(text: String?): String? =
         text?.let { Regex("""https?://\S+""").find(it)?.value?.trimEnd('.', ',', ')') }
 
-    suspend fun fetchMeta(url: String): VideoMeta = withContext(Dispatchers.IO) {
-        val info = YoutubeDL.getInstance().getInfo(YoutubeDLRequest(url).apply { addOption("--no-playlist") })
+    suspend fun fetchMeta(ctx: Context, url: String): VideoMeta = withContext(Dispatchers.IO) {
+        val request = YoutubeDLRequest(url).apply {
+            addOption("--no-playlist")
+            withCookies(ctx)
+        }
+        val info = YoutubeDL.getInstance().getInfo(request)
         VideoMeta(url, info.title ?: "video", info.duration, info.thumbnail)
+    }
+
+    /** Use the imported account cookies when present; otherwise retain the prefetch's session jar. */
+    private fun YoutubeDLRequest.withCookies(ctx: Context, sessionCookies: File? = null): YoutubeDLRequest = apply {
+        val imported = CookieStore.file(ctx)
+        when {
+            imported.isFile -> addOption("--cookies", imported.absolutePath)
+            sessionCookies != null -> addOption("--cookies", sessionCookies.absolutePath)
+        }
     }
 
     // ---- Prefetch: find the video (page + JS challenge, ~20s on a phone) while the user types the time ----
@@ -58,8 +71,9 @@ object Engine {
                     addOption("--skip-download")
                     addOption("--write-info-json")
                     addOption("-o", "${dir.absolutePath}/info.%(ext)s")
-                    // keep the session cookies YouTube hands out; the stream URLs can depend on them
-                    addOption("--cookies", File(dir, "cookies.txt").absolutePath)
+                    // Keep the session cookies YouTube hands out when no imported jar is present;
+                    // the stream URLs can depend on them.
+                    withCookies(ctx, File(dir, "cookies.txt"))
                 }
                 YoutubeDL.getInstance().execute(req, "prefetch-${System.nanoTime()}")
                 val f = dir.listFiles()?.firstOrNull { it.name.endsWith(".info.json") }
@@ -101,8 +115,8 @@ object Engine {
             // Reuse the already-resolved video (yt-dlp ignores the URL then, with a warning)
             if (info != null) {
                 addOption("--load-info-json", info.first.absolutePath)
-                File(info.second, "cookies.txt").takeIf { it.exists() }?.let { addOption("--cookies", it.absolutePath) }
             }
+            withCookies(ctx, info?.second?.let { File(it, "cookies.txt") })
             if (!full) addOption("--download-sections", "*${fmt(startSec)}-${fmt(endSec)}")
             addOption("-o", "${work.absolutePath}/%(title).70B.%(ext)s")
             if (audioOnly) {

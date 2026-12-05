@@ -48,11 +48,11 @@ class ClipViewModel : ViewModel() {
     var url by mutableStateOf("")
     private var job: Job? = null
 
-    fun load(u: String) {
+    fun load(ctx: android.content.Context, u: String) {
         url = u
         state = UiState.Loading
         job = viewModelScope.launch {
-            state = try { UiState.Ready(Engine.fetchMeta(u)) }
+            state = try { UiState.Ready(Engine.fetchMeta(ctx.applicationContext, u)) }
             catch (e: Exception) { UiState.Error(Errors.friendly(e)) }
         }
     }
@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
                     val update by AppUpdate.available.collectAsState()
                     ClipScreen(vm, update) {
                         BubbleCard(bubbleOn.value, autoOn.value, ::toggleBubble) { showA11ySetup.value = true }
+                        CookiesCard()
                     }
                     if (showA11ySetup.value) A11ySetupDialog(onDismiss = { showA11ySetup.value = false })
                     crash.value?.let { report ->
@@ -143,7 +144,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(i: Intent?) {
         if (i?.getBooleanExtra(EXTRA_SETUP_A11Y, false) == true) showA11ySetup.value = true
-        if (i?.action == Intent.ACTION_SEND) Engine.extractUrl(i.getStringExtra(Intent.EXTRA_TEXT))?.let(vm::load)
+        if (i?.action == Intent.ACTION_SEND) Engine.extractUrl(i.getStringExtra(Intent.EXTRA_TEXT))?.let { vm.load(this, it) }
     }
 }
 

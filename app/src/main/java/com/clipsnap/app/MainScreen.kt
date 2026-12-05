@@ -114,7 +114,7 @@ fun ClipScreen(vm: ClipViewModel, update: NewVersion?, settings: @Composable () 
         )
         PrimaryPill(
             if (ready) "Load video" else "Preparing engine…",
-            onClick = { Engine.extractUrl(vm.url)?.let(vm::load) },
+            onClick = { Engine.extractUrl(vm.url)?.let { vm.load(ctx, it) } },
             enabled = ready && vm.state !is UiState.Loading,
             modifier = Modifier.fillMaxWidth()
         )

@@ -132,6 +132,8 @@ private fun Overlay(
     var error by remember { mutableStateOf<String?>(null) }
     var quality by remember { mutableIntStateOf(Quality.get(ctx)) }
     val focus = remember { FocusRequester() }
+    val dimTaps = remember { MutableInteractionSource() }
+    val panelTaps = remember { MutableInteractionSource() }
 
     fun link(): String? = Engine.extractUrl(url.value).also {
         if (it == null) error = "Copy the video link first (Share → Copy link)"
@@ -146,7 +148,7 @@ private fun Overlay(
 
     // Tapping the dimmed area closes the panel
     Box(
-        Modifier.fillMaxSize().clickable(MutableInteractionSource(), null, onClick = onDismiss),
+        Modifier.fillMaxSize().clickable(dimTaps, null, onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter
     ) {
         Column(
@@ -154,7 +156,7 @@ private fun Overlay(
                 .fillMaxWidth()
                 .imePadding()
                 .navigationBarsPadding()
-                .clickable(MutableInteractionSource(), null) {} // swallow taps on the panel
+                .clickable(panelTaps, null) {} // swallow taps on the panel
                 .background(Palette.Elevated, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                 .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

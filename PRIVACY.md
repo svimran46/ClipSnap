@@ -22,6 +22,7 @@ _Last updated: 1 December 2026_
 | Internet | Download the video you chose |
 | Notifications | Show download progress, a Cancel button, and "saved" |
 | Display over other apps | The optional floating bubble |
+| Storage (Android 7–9 only) | Save clips to `Movies/ClipSnap`; Android 10 and newer don't need it |
 | Accessibility service ("ClipSnap link detection", optional) | See below |
 
 ## The accessibility service

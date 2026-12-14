@@ -2,6 +2,7 @@ package com.clipsnap.app
 
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -169,6 +170,8 @@ object Engine {
         } else {
             val dir = File(Environment.getExternalStoragePublicDirectory(folder), "ClipSnap").apply { mkdirs() }
             val dest = File(dir, name); src.copyTo(dest, overwrite = true)
+            // Without a scan the file only shows up in the gallery after the next reboot
+            MediaScannerConnection.scanFile(ctx, arrayOf(dest.absolutePath), arrayOf(mime), null)
             Saved(name, null)
         }
     }

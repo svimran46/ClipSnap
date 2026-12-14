@@ -1,8 +1,5 @@
 package com.clipsnap.app
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -63,10 +60,7 @@ class ShareActivity : ComponentActivity() {
             url.value = shared
             Engine.prefetch(this, shared) // resolve the video while the user types the time
         }
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        }
+        Perms.requestForDownloads(this, 1)
         setContent {
             ClipSnapTheme {
                 // Why the link box is showing (bubble only): detection switched off, or it couldn't find Share

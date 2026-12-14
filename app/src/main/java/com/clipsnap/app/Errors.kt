@@ -6,6 +6,8 @@ object Errors {
     // Order matters: the first match wins, so specific phrases come before broad ones.
     private val rules: List<Pair<Regex, String>> = listOf(
         "requested format is not available" to "That quality isn't available for this video. Try Best or a lower quality.",
+        "permission denied|eacces" to
+            "ClipSnap isn't allowed to save files. Open ClipSnap, allow storage access, then try again.",
         "no space left|enospc" to "Your phone's storage is full. Free some space and try again.",
         "private video" to "This video is private.",
         "members-only|join this channel" to "This video is for channel members only.",

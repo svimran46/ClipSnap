@@ -78,6 +78,24 @@ fun CrashDialog(onReport: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** Shown before sending the user to Android's "Display over other apps" screen. */
+@Composable
+fun OverlayInfoDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Palette.Highlight,
+        title = { Text("Allow the floating bubble", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Text("The bubble needs Android's \"Display over other apps\" permission so it can float on top of " +
+                "YouTube and Facebook. ClipSnap uses it only to draw the bubble: it cannot see or read other apps " +
+                "through it.\n\nThe bubble is optional. You can always use Share → ClipSnap instead, and turn the " +
+                "bubble off any time.", color = Palette.Subdued)
+        },
+        confirmButton = { PrimaryPill("Continue", onContinue) },
+        dismissButton = { LinkAction("Not now", onDismiss) },
+    )
+}
+
 /** Which body is showing; the screen animates when this changes (not on every state copy). */
 private fun UiState.key() = when (this) {
     UiState.Idle -> 0; UiState.Loading -> 1; is UiState.Ready -> 2; is UiState.Done -> 3; is UiState.Error -> 4
@@ -153,6 +171,13 @@ fun ClipScreen(vm: ClipViewModel, update: NewVersion?, settings: @Composable () 
 
         Text("Settings", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
         settings()
+
+        Text(
+            "For personal use. Only save videos you have the right to keep, and respect copyright and each " +
+                "site's terms. ClipSnap is not affiliated with YouTube, Google, Facebook or Meta.",
+            style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+        )
     }
 }
 

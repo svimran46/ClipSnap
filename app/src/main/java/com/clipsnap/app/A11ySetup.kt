@@ -60,7 +60,9 @@ fun A11ySetupDialog(onDismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "When you tap the bubble, ClipSnap presses the video app's own Share → Copy link for you. " +
-                        "It only acts when you tap the bubble, only in YouTube and Facebook, and reads nothing else.",
+                        "It only acts when you tap the bubble, only in YouTube and Facebook, and reads nothing else. " +
+                        "Nothing on your screen is stored or sent anywhere: it never leaves your phone.\n\n" +
+                        "This is optional. Without it, use the video app's Share → ClipSnap instead.",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.Subdued
                 )
                 var n = 1

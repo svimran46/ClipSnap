@@ -10,3 +10,10 @@
 -dontwarn org.tukaani.xz.**
 -dontwarn com.github.luben.zstd.**
 -dontwarn org.objectweb.asm.**
+
+# Release builds: drop Log.d / Log.v calls (debug detail, e.g. every yt-dlp output line and the
+# accessibility service's button-matching notes). Log.i/w/e status lines stay for bug reports.
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
+}

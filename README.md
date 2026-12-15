@@ -1,7 +1,7 @@
 # ClipSnap — Android clip downloader
 
 In YouTube or Facebook: **Share → ClipSnap** → a small panel pops up over the video → type `0:15 to 0:20` → **Download**.
-The panel closes, you keep watching, and the clip downloads at the **highest available quality** in the background (notification shows progress; tap it when done to play). Only that section is downloaded, on-device (yt-dlp + ffmpeg via youtubedl-android). No server.
+The panel closes, you keep watching, and the clip downloads in the background at the quality you pick (360p up to **Best**, 1080p by default) (notification shows progress; tap it when done to play). Only that section is downloaded, on-device (yt-dlp + ffmpeg via youtubedl-android). No server.
 
 **Download:** get the APK from the [latest release](https://github.com/svimran46/ClipSnap/releases/latest) (most phones: `arm64-v8a`). Android 7.0+.
 

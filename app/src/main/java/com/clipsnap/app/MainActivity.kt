@@ -84,10 +84,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handle(intent)
         // Download progress, Cancel and "saved" all live in notifications
-        if (android.os.Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 3)
-        }
+        // (and on Android 7-9 saving to Movies/ClipSnap needs the storage permission)
+        Perms.requestForDownloads(this, 3)
         val crash = mutableStateOf(CrashLog.pending(this))
         setContent {
             ClipSnapTheme {

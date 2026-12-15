@@ -1,8 +1,5 @@
 package com.clipsnap.app
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -63,10 +60,7 @@ class ShareActivity : ComponentActivity() {
             url.value = shared
             Engine.prefetch(this, shared) // resolve the video while the user types the time
         }
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        }
+        Perms.requestForDownloads(this, 1)
         setContent {
             ClipSnapTheme {
                 // Why the link box is showing (bubble only): detection switched off, or it couldn't find Share
@@ -138,6 +132,8 @@ private fun Overlay(
     var error by remember { mutableStateOf<String?>(null) }
     var quality by remember { mutableIntStateOf(Quality.get(ctx)) }
     val focus = remember { FocusRequester() }
+    val dimTaps = remember { MutableInteractionSource() }
+    val panelTaps = remember { MutableInteractionSource() }
 
     fun link(): String? = Engine.extractUrl(url.value).also {
         if (it == null) error = "Copy the video link first (Share → Copy link)"
@@ -152,7 +148,7 @@ private fun Overlay(
 
     // Tapping the dimmed area closes the panel
     Box(
-        Modifier.fillMaxSize().clickable(MutableInteractionSource(), null, onClick = onDismiss),
+        Modifier.fillMaxSize().clickable(dimTaps, null, onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter
     ) {
         Column(
@@ -160,7 +156,7 @@ private fun Overlay(
                 .fillMaxWidth()
                 .imePadding()
                 .navigationBarsPadding()
-                .clickable(MutableInteractionSource(), null) {} // swallow taps on the panel
+                .clickable(panelTaps, null) {} // swallow taps on the panel
                 .background(Palette.Elevated, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                 .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

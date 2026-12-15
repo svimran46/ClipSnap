@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
     private val bubbleOn = mutableStateOf(false)
     private val autoOn = mutableStateOf(false)
     private val showA11ySetup = mutableStateOf(false)
+    private val showOverlayInfo = mutableStateOf(false)
     private var wantBubble = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
                         BubbleCard(bubbleOn.value, autoOn.value, ::toggleBubble) { showA11ySetup.value = true }
                     }
                     if (showA11ySetup.value) A11ySetupDialog(onDismiss = { showA11ySetup.value = false })
+                    if (showOverlayInfo.value) OverlayInfoDialog(::openOverlaySettings) { showOverlayInfo.value = false }
                     crash.value?.let { report ->
                         CrashDialog(
                             onReport = { CrashLog.openIssue(this, report); CrashLog.clear(this); crash.value = null },
@@ -129,14 +131,18 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2)
         }
         if (!android.provider.Settings.canDrawOverlays(this)) {
-            wantBubble = true
-            android.widget.Toast.makeText(this, "Allow ClipSnap to display over other apps", android.widget.Toast.LENGTH_LONG).show()
-            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                android.net.Uri.parse("package:$packageName")))
+            showOverlayInfo.value = true // explain first; the dialog's Continue opens the settings screen
             return
         }
         BubbleService.start(this)
         bubbleOn.value = true
+    }
+
+    private fun openOverlaySettings() {
+        showOverlayInfo.value = false
+        wantBubble = true
+        startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            android.net.Uri.parse("package:$packageName")))
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }

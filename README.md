@@ -50,6 +50,9 @@ Google Play rejects YouTube downloaders, so publish the APK on GitHub Releases, 
 ClipSnap is **GPL-3.0-or-later** (see `LICENSE`), because youtubedl-android is GPL-3.0. Copyright (C) 2026 The ClipSnap authors. Publish the source next to every APK. Bundled components: `THIRD_PARTY_NOTICES.md`. Privacy policy: `PRIVACY.md`.
 ClipSnap is not affiliated with YouTube, Google, Facebook or Meta; don't use their logos in the app or release pages.
 
+## Disclaimer
+ClipSnap is for personal use. Only download videos you have the right to save, and respect copyright and each site's terms of service. You are responsible for what you download. The app shows the same notice at the bottom of the main screen.
+
 ## Contributing
 
 Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up, then pick an

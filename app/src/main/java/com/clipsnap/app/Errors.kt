@@ -10,14 +10,15 @@ object Errors {
         "private video" to "This video is private.",
         "members-only|join this channel" to "This video is for channel members only.",
         "confirm your age|age-restricted|inappropriate for some users" to
-            "This video is age-restricted, so it can't be downloaded without signing in.",
+            "This video is age-restricted. Import cookies for an account allowed to view it, then try again.",
         "not a bot" to "YouTube is temporarily blocking downloads from this connection. Try again later, or switch between Wi-Fi and mobile data.",
         "premieres in|this live event will begin|is not currently live" to "This video hasn't started yet.",
         "is live|live stream|livestream" to "Live streams can be clipped once they have finished.",
         "unavailable|not available|has been removed|does not exist|http error 404" to
             "This video is unavailable. It may have been removed or blocked in your country.",
         "unsupported url" to "This link isn't a video ClipSnap can open. Use a YouTube or Facebook video link.",
-        "registered users|log ?in|cookies" to "This video needs a login. Only public videos can be downloaded.",
+        "registered users|log ?in|cookies" to
+            "This video needs a login. Import a cookies.txt file for an account that can view it, then try again.",
         "unable to download webpage|failed to resolve|unknownhost|timed out|network is unreachable|" +
             "connection (reset|refused|aborted)|temporary failure in name resolution|ssl" to
             "Couldn't reach the video site. Check your internet connection and try again.",

@@ -101,8 +101,8 @@ class DownloadService : Service() {
                         }
                     }
                     val saved = try { run() } catch (e: Exception) {
-                        // Site changed and yt-dlp is behind: update it once and retry
-                        if (gen != cancelGen || !Errors.looksOutdated(e)) throw e
+                        // Site changed and yt-dlp is behind: update it once and retry (opt-in only)
+                        if (gen != cancelGen || !Errors.looksOutdated(e) || !EngineUpdate.isAutoEnabled(this@DownloadService)) throw e
                         stage = "Updating download engine…"
                         if (!EngineUpdate.maybeUpdate(this@DownloadService, afterFailure = true)) throw e
                         Log.i(TAG, "yt-dlp updated after failure, retrying")

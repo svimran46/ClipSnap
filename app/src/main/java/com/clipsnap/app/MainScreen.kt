@@ -52,6 +52,25 @@ fun BubbleCard(on: Boolean, autoOn: Boolean, onToggle: () -> Unit, onSetupAuto: 
 }
 
 @Composable
+fun EngineUpdateCard(on: Boolean, onToggle: (Boolean) -> Unit) {
+    SnapCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Auto-update download engine", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Off by default. When on, ClipSnap downloads the latest yt-dlp engine from GitHub " +
+                        "(at most once a day) so downloads keep working when sites change. " +
+                        "That downloads executable code, so leave it off if you prefer manual app updates.",
+                    style = MaterialTheme.typography.bodySmall, color = Palette.Subdued
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = on, onCheckedChange = { onToggle(it) }, colors = snapSwitchColors())
+        }
+    }
+}
+
+@Composable
 private fun UpdateCard(v: NewVersion) {
     val ctx = LocalContext.current
     SnapCard(Modifier.fillMaxWidth(), color = Palette.GreenDeep) {

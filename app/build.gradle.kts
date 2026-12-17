@@ -21,8 +21,8 @@ android {
         applicationId = "com.clipsnap.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.2.2"
     }
     // yt-dlp/python/ffmpeg binaries are large: one APK per ABI
     splits {
@@ -49,10 +49,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Real key when keystore.properties exists; otherwise the debug key (local testing only,
-            // never publish those APKs: users could not update to a properly signed one).
-            signingConfig = if (keystoreProps.isNotEmpty()) signingConfigs.getByName("release")
-                else signingConfigs.getByName("debug")
+            // Never fall back to the debug key: without keystore.properties the release build
+            // is left unsigned (app-*-release-unsigned.apk) to be signed with the release key.
+            if (keystoreProps.isNotEmpty()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     packaging { jniLibs { useLegacyPackaging = true } } // required: extractNativeLibs

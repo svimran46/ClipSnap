@@ -13,13 +13,26 @@ import kotlinx.coroutines.sync.withLock
  */
 object EngineUpdate {
     private const val KEY = "ytdlp_checked_at"
+    private const val KEY_AUTO = "ytdlp_auto_update"
     private const val DAY = 24 * 60 * 60 * 1000L
     private const val HOUR = 60 * 60 * 1000L
     private val lock = Mutex()
 
+    /**
+     * Opt-in, off by default: auto-update fetches an executable yt-dlp binary, so it must only
+     * happen after the user turns it on (required by F-Droid, IzzyOnDroid and most stores).
+     */
+    fun isAutoEnabled(ctx: Context): Boolean =
+        ctx.getSharedPreferences("clipsnap", Context.MODE_PRIVATE).getBoolean(KEY_AUTO, false)
+
+    fun setAutoEnabled(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences("clipsnap", Context.MODE_PRIVATE).edit().putBoolean(KEY_AUTO, on).apply()
+    }
+
     /** Returns true when a newer yt-dlp was installed. Never throws. */
     suspend fun maybeUpdate(ctx: Context, afterFailure: Boolean = false): Boolean = lock.withLock {
         val prefs = ctx.getSharedPreferences("clipsnap", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_AUTO, false)) return@withLock false
         val since = System.currentTimeMillis() - prefs.getLong(KEY, 0)
         if (since in 0 until (if (afterFailure) HOUR else DAY)) return false
         try {

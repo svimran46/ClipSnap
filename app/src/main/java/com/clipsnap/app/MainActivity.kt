@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
 
     private val bubbleOn = mutableStateOf(false)
     private val autoOn = mutableStateOf(false)
+    private val engineAutoOn = mutableStateOf(false)
     private val showA11ySetup = mutableStateOf(false)
     private val showOverlayInfo = mutableStateOf(false)
     private var wantBubble = false
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handle(intent)
+        engineAutoOn.value = EngineUpdate.isAutoEnabled(this)
         // Download progress, Cancel and "saved" all live in notifications
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -94,7 +96,17 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = Palette.Bg) {
                     val update by AppUpdate.available.collectAsState()
                     ClipScreen(vm, update) {
-                        BubbleCard(bubbleOn.value, autoOn.value, ::toggleBubble) { showA11ySetup.value = true }
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BubbleCard(bubbleOn.value, autoOn.value, ::toggleBubble) { showA11ySetup.value = true }
+                            EngineUpdateCard(engineAutoOn.value) { on ->
+                                EngineUpdate.setAutoEnabled(this@MainActivity, on)
+                                engineAutoOn.value = on
+                                if (on) {
+                                    // Explicit user opt-in: fetch a fresh engine now, once
+                                    (application as ClipApp).scope.launch { EngineUpdate.maybeUpdate(this@MainActivity) }
+                                }
+                            }
+                        }
                     }
                     if (showA11ySetup.value) A11ySetupDialog(onDismiss = { showA11ySetup.value = false })
                     if (showOverlayInfo.value) OverlayInfoDialog(::openOverlaySettings) { showOverlayInfo.value = false }

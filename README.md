@@ -12,7 +12,7 @@ Accepted formats: `0:15 to 0:20`, `0:15-0:20`, `15-20`, `1:02:03 to 1:02:30`, an
 2. Per-ABI APKs land in `app/build/outputs/apk/release/` (`arm64-v8a` for most phones, `armeabi-v7a` for older 32-bit ones, `x86_64` for emulators and Chromebooks). Release builds are shrunk with R8; keep rules for the yt-dlp bridge are in `app/proguard-rules.pro`.
 
 ## Release signing
-Without `keystore.properties` the release build is signed with the **debug key**: fine for testing, never publish it.
+Without `keystore.properties` the release build is left **unsigned** (`app-*-release-unsigned.apk`); it is never debug-signed, so a test build cannot be published by mistake. Sign the unsigned APK with your release key before uploading (locally with `apksigner`, or on the build server).
 
 1. Create the key once (keytool ships with the JDK). It asks for a password and your name; choose a strong password:
    ```
@@ -32,7 +32,7 @@ Android 13+ greys out accessibility switches for apps installed from a file. The
 - `MainActivity` (launcher icon) is the full-screen picker with a slider and quality choice; it hands jobs to `DownloadService`, so they keep going after you leave the app.
 - `Engine.fetchMeta` → `yt-dlp -J` for title, duration and thumbnail.
 - `Engine.downloadSection` → `yt-dlp --download-sections "*HH:MM:SS-HH:MM:SS" --force-keyframes-at-cuts`, then copies the file to `Movies/ClipSnap` (or `Music/ClipSnap` for MP3) via MediaStore.
-- `EngineUpdate` refreshes yt-dlp at most once a day. If a download fails in a way that usually means the site changed (403, "unable to extract"), it updates right away (at most hourly) and retries once.
+- `EngineUpdate` refreshes yt-dlp only when the user turns on **Auto-update download engine** in Settings (off by default: it downloads an executable binary). Then at most once a day, and right away (at most hourly) if a download fails in a way that usually means the site changed, with one retry.
 - `Errors.friendly` turns yt-dlp errors into one plain sentence for the failure notification and the main screen.
 - `AppUpdate` checks GitHub Releases once a day and shows a card in the main screen when a newer version exists. Release tags must look like `v0.2.0` and match `versionName`.
 - `CrashLog` saves uncaught crashes to a file; on the next launch the user can open a pre-filled GitHub issue. No crash data leaves the phone otherwise.

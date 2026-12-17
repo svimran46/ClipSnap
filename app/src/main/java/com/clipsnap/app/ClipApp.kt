@@ -23,8 +23,8 @@ class ClipApp : Application() {
                 Log.e("ClipSnap", "engine init failed", e)
             }
             Engine.ready.value = true
-            // YouTube changes often; refresh yt-dlp, at most once a day
-            EngineUpdate.maybeUpdate(this@ClipApp)
+            // YouTube changes often; refresh yt-dlp at most once a day, only if the user opted in
+            if (EngineUpdate.isAutoEnabled(this@ClipApp)) EngineUpdate.maybeUpdate(this@ClipApp)
         }
         scope.launch { AppUpdate.check(this@ClipApp) }
     }
